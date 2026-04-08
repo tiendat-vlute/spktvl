@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPKT VR Viewer</title>
+  <meta name="description" content="Trình xem mô hình GLB trong không gian VR trên điện thoại" />
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #000;
+    }
+    .hud {
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      top: 16px;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .panel {
+      pointer-events: auto;
+      background: rgba(0,0,0,0.6);
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 14px;
+      backdrop-filter: blur(6px);
+      max-width: 320px;
+      line-height: 1.4;
+      font-size: 14px;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      background: #ffffff;
+      color: #111;
+    }
+    .enter-note {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      z-index: 10;
+      background: rgba(0,0,0,0.65);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div class="panel">
+      <strong>SPKT VR Viewer</strong><br />
+      Kéo để xoay góc nhìn. Chụm để zoom. Nhấn biểu tượng kính để vào chế độ VR nếu điện thoại hỗ trợ WebXR.
+      <div class="controls">
+        <button id="resetCamera">Đặt lại góc nhìn</button>
+        <button id="focusModel">Canh giữa mô hình</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="enter-note">Mở bằng Chrome/Samsung Internet trên điện thoại để có trải nghiệm tốt nhất.</div>
+
+  <a-scene
+    renderer="colorManagement: true; antialias: true"
+    background="color: #ECEFF1"
+    vr-mode-ui="enabled: true"
+    device-orientation-permission-ui="enabled: true"
+    loading-screen="dotsColor: #333; backgroundColor: #ECEFF1">
+
+    <a-assets>
+      <a-asset-item id="modelGLB" src="assets/spkt.glb"></a-asset-item>
+    </a-assets>
+
+    <a-entity light="type: ambient; intensity: 1.1"></a-entity>
+    <a-entity light="type: directional; intensity: 1.2" position="2 4 3"></a-entity>
+    <a-entity light="type: directional; intensity: 0.8" position="-3 3 -2"></a-entity>
+
+    <a-sky color="#F5F7FA"></a-sky>
+    <a-plane position="0 0 -3" rotation="-90 0 0" width="20" height="20" color="#D9E3EA" shadow></a-plane>
+
+    <a-entity id="rig" position="0 1.6 3.6">
+      <a-camera wasd-controls-enabled="false"></a-camera>
+    </a-entity>
+
+    <a-entity
+      id="model"
+      gltf-model="#modelGLB"
+      position="0 0 -3"
+      rotation="0 45 0"
+      scale="1 1 1"
+      shadow>
+    </a-entity>
+
+    <a-entity id="mouseCursor" cursor="rayOrigin: mouse"></a-entity>
+  </a-scene>
+
+  <script>
+    const rig = document.getElementById('rig');
+    const model = document.getElementById('model');
+    const scene = document.querySelector('a-scene');
+
+    let isDragging = false;
+    let previousX = 0;
+    let currentRotation = 45;
+    let currentDistance = 3.6;
+
+    function setCamera(distance = 3.6) {
+      currentDistance = Math.min(8, Math.max(1.6, distance));
+      rig.setAttribute('position', `0 1.6 ${currentDistance}`);
+    }
+
+    document.getElementById('resetCamera').addEventListener('click', () => {
+      currentRotation = 45;
+      model.setAttribute('rotation', `0 ${currentRotation} 0`);
+      setCamera(3.6);
+    });
+
+    document.getElementById('focusModel').addEventListener('click', () => {
+      model.setAttribute('position', '0 0 -3');
+      setCamera(3.1);
+    });
+
+    window.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      previousX = e.clientX;
+    });
+
+    window.addEventListener('pointerup', () => {
+      isDragging = false;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const delta = e.clientX - previousX;
+      previousX = e.clientX;
+      currentRotation += delta * 0.3;
+      model.setAttribute('rotation', `0 ${currentRotation} 0`);
+    });
+
+    let lastTouchDistance = null;
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        if (lastTouchDistance !== null) {
+          const delta = lastTouchDistance - distance;
+          setCamera(currentDistance + delta * 0.01);
+        }
+        lastTouchDistance = distance;
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchend', () => {
+      lastTouchDistance = null;
+    });
+
+    model.addEventListener('model-loaded', () => {
+      console.log('GLB loaded successfully');
+    });
+
+    model.addEventListener('model-error', () => {
+      alert('Không tải được file GLB. Hãy kiểm tra lại đường dẫn assets/spkt.glb');
+    });
+  </script>
+</body>
+</html>

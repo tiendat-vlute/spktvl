@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tạo QR cho SPKT VR Viewer</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+      color: #111827;
+    }
+    .card {
+      width: min(92vw, 680px);
+      background: white;
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.12);
+    }
+    h1 { margin-top: 0; }
+    .row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    input {
+      flex: 1;
+      min-width: 260px;
+      padding: 14px 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      font-size: 15px;
+    }
+    button {
+      padding: 14px 18px;
+      border: 0;
+      border-radius: 14px;
+      background: #111827;
+      color: white;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    #qrcode {
+      display: grid;
+      place-items: center;
+      min-height: 280px;
+      margin-top: 10px;
+    }
+    .hint {
+      color: #475569;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    a {
+      color: #2563eb;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>QR mở mô hình VR</h1>
+    <p class="hint">
+      Sau khi đưa code lên GitHub Pages, dán link vào đây để tạo mã QR. Quét QR trên điện thoại sẽ mở trực tiếp trang xem mô hình 3D/VR.
+    </p>
+    <div class="row">
+      <input id="urlInput" type="text" />
+      <button id="makeQr">Tạo QR</button>
+    </div>
+    <div class="hint">Link đang dùng: <a id="liveLink" href="#" target="_blank" rel="noreferrer"></a></div>
+    <div id="qrcode"></div>
+  </div>
+
+  <script>
+    const input = document.getElementById('urlInput');
+    const liveLink = document.getElementById('liveLink');
+    const qrBox = document.getElementById('qrcode');
+    const defaultUrl = new URL('./index.html', window.location.href).href;
+    input.value = defaultUrl;
+
+    function renderQr() {
+      const url = input.value.trim();
+      qrBox.innerHTML = '';
+      new QRCode(qrBox, {
+        text: url,
+        width: 260,
+        height: 260
+      });
+      liveLink.textContent = url;
+      liveLink.href = url;
+    }
+
+    document.getElementById('makeQr').addEventListener('click', renderQr);
+    renderQr();
+  </script>
+</body>
+</html>
